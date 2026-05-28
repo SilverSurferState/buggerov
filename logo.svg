@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <defs>
+    <!-- Left Wing (Cyan/Blue) Gradient -->
+    <linearGradient id="leftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff" />
+      <stop offset="50%" stop-color="#00a2ff" />
+      <stop offset="100%" stop-color="#0052d4" />
+    </linearGradient>
+
+    <!-- Right Wing (Red/Magenta) Gradient -->
+    <linearGradient id="rightGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff3366" />
+      <stop offset="50%" stop-color="#ff007f" />
+      <stop offset="100%" stop-color="#a100ff" />
+    </linearGradient>
+
+    <!-- Head Crescent (Cyan to Magenta) Gradient -->
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00f0ff" />
+      <stop offset="100%" stop-color="#ff3366" />
+    </linearGradient>
+
+    <!-- Neon Glow Filter -->
+    <filter id="neonGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Right Wing template (evenodd for hollowing out the D-counter) -->
+    <path id="wing-template" fill-rule="evenodd" d="
+      M 258,150
+      C 305,142 365,185 365,242
+      C 365,260 348,268 335,268
+      C 352,268 365,278 365,296
+      C 365,350 325,385 292,368
+      C 285,364 290,344 298,348
+      C 320,360 338,335 338,296
+      C 338,278 318,278 288,278
+      L 278,278
+      L 278,358
+      C 278,370 292,370 292,380
+      C 292,388 278,388 258,388
+      L 258,150
+      Z
+      M 278,172
+      L 278,248
+      C 305,248 338,248 338,210
+      C 338,172 305,172 278,172
+      Z
+    " />
+  </defs>
+
+  <!-- The Bug Logo -->
+  <g transform="translate(0, 20)">
+    <!-- Left Wing (Horizontally Mirrored) -->
+    <use href="#wing-template" transform="translate(250, 0) scale(-1, 1) translate(-250, 0)" fill="url(#leftGrad)" />
+
+    <!-- Right Wing -->
+    <use href="#wing-template" fill="url(#rightGrad)" />
+
+    <!-- Head Crescent -->
+    <path d="M 180,128 Q 250,92 320,128" fill="none" stroke="url(#headGrad)" stroke-width="18" stroke-linecap="round" />
+
+    <!-- Antennae -->
+    <!-- Left Antenna -->
+    <path d="M 230,105 Q 205,75 175,80" fill="none" stroke="#00f0ff" stroke-width="6" stroke-linecap="round" filter="url(#neonGlow)" />
+    <circle cx="175" cy="80" r="6" fill="#00f0ff" filter="url(#neonGlow)" />
+
+    <!-- Right Antenna -->
+    <path d="M 270,105 Q 295,75 325,80" fill="none" stroke="#00f0ff" stroke-width="6" stroke-linecap="round" filter="url(#neonGlow)" />
+    <circle cx="325" cy="80" r="6" fill="#00f0ff" filter="url(#neonGlow)" />
+  </g>
+</svg>

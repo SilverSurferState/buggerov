@@ -45,10 +45,22 @@
   }
 }
 
-/* Floating Action Button */
-.buggerov-fab {
+/* Floating Action Button Container */
+.buggerov-fab-container {
   position: fixed;
   z-index: 999999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Position Utility Classes */
+.buggerov-position-bottom-right { bottom: 24px; right: 24px; }
+.buggerov-position-bottom-left { bottom: 24px; left: 24px; }
+.buggerov-position-top-right { top: 24px; right: 24px; }
+.buggerov-position-top-left { top: 24px; left: 24px; }
+
+.buggerov-fab {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -67,16 +79,35 @@
   user-select: none;
 }
 
-.buggerov-fab:hover {
+.buggerov-fab-sub {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  color: var(--text-color);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.buggerov-fab-sub:hover, .buggerov-fab:hover {
   transform: translateY(-4px) scale(1.02);
   border-color: var(--accent-color);
 }
 
-.buggerov-fab:active {
+.buggerov-fab-sub:active, .buggerov-fab:active {
   transform: translateY(0) scale(0.98);
 }
 
-.buggerov-fab svg {
+.buggerov-fab svg, .buggerov-fab-sub svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -85,15 +116,28 @@
   transition: transform 0.3s ease;
 }
 
-.buggerov-fab:hover svg {
+.buggerov-fab:hover svg, .buggerov-fab-sub:hover svg {
   transform: rotate(15deg);
 }
 
-/* Position Utility Classes */
-.buggerov-position-bottom-right { bottom: 24px; right: 24px; }
-.buggerov-position-bottom-left { bottom: 24px; left: 24px; }
-.buggerov-position-top-right { top: 24px; right: 24px; }
-.buggerov-position-top-left { top: 24px; left: 24px; }
+.buggerov-fab-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: var(--danger-color);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: bold;
+  border-radius: 999px;
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(255, 69, 58, 0.4);
+  padding: 0 4px;
+  box-sizing: border-box;
+}
 
 /* Overlay Canvas Drawing State */
 .buggerov-canvas-overlay {
@@ -404,3 +448,249 @@
 
 .buggerov-toast.success { border-color: var(--success-color); }
 .buggerov-toast.error { border-color: var(--danger-color); }
+
+/* Session Dashboard Modal Layout */
+.buggerov-dashboard-card {
+  max-width: 720px !important;
+  width: 90%;
+}
+
+.buggerov-count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-color);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.buggerov-dashboard-body {
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Scrollbar styling for dashboard */
+.buggerov-dashboard-body::-webkit-scrollbar {
+  width: 6px;
+}
+.buggerov-dashboard-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.buggerov-dashboard-body::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+.buggerov-dashboard-body::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+.buggerov-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.buggerov-empty-state svg {
+  margin-bottom: 12px;
+  stroke: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.buggerov-reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.buggerov-report-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--input-bg);
+  transition: border-color 0.2s ease;
+}
+
+.buggerov-report-item:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.buggerov-report-thumb-container {
+  width: 100px;
+  height: 60px;
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: zoom-in;
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.buggerov-report-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.buggerov-thumb-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.buggerov-report-thumb-container:hover .buggerov-thumb-overlay {
+  opacity: 1;
+}
+
+.buggerov-report-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.buggerov-report-header-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.buggerov-report-time {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-color);
+}
+
+.buggerov-report-meta-text {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.buggerov-report-note {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-color);
+  margin: 0 0 10px 0;
+  overflow-wrap: anywhere;
+}
+
+.buggerov-report-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.buggerov-report-action-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.buggerov-report-action-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--text-secondary);
+}
+
+.buggerov-report-action-btn.danger {
+  color: var(--danger-color);
+  border-color: rgba(255, 69, 58, 0.15);
+}
+
+.buggerov-report-action-btn.danger:hover {
+  background: rgba(255, 69, 58, 0.08);
+  border-color: var(--danger-color);
+}
+
+.buggerov-btn-text {
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: opacity 0.2s ease;
+}
+.buggerov-btn-text:hover {
+  opacity: 0.8;
+}
+
+/* Lightbox Modal overlay */
+.buggerov-lightbox {
+  position: fixed;
+  z-index: 20000000;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(9, 9, 11, 0.95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+.buggerov-lightbox-img {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  cursor: default;
+  transform: scale(0.98);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.buggerov-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.buggerov-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.25);
+}

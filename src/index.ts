@@ -6,7 +6,7 @@ declare const process: any;
 
 export * from './types';
 export { consoleLogger } from './logger';
-export { generateMarkdownReport } from './widget';
+export { generateMarkdownReport, generateCombinedMarkdownReport } from './widget';
 
 /**
  * Helper to check if the current environment is a Dev or QA/Staging environment.

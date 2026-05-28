@@ -1,7 +1,7 @@
 import { BuggerovConfig, BuggerovMetadata, BuggerovPayload } from './types';
 import { consoleLogger } from './logger';
 import { captureScreenshot } from './capture';
-import styles from './style.css?inline';
+import './style.css';
 
 // Simple OS and Browser detector
 function detectOS(ua: string): string {
@@ -31,7 +31,8 @@ export class BuggerovWidget {
   private ctx: CanvasRenderingContext2D | null = null;
   private toolbar: HTMLDivElement | null = null;
   private modal: HTMLDivElement | null = null;
-  private fab: HTMLButtonElement | null = null;
+  private fab: HTMLDivElement | null = null;
+  private capturedFeedback: BuggerovPayload[] = [];
 
   // Drawing state
   private isDrawing = false;
@@ -51,18 +52,16 @@ export class BuggerovWidget {
   }
 
   init() {
-    this.injectStyles();
+    try {
+      const stored = sessionStorage.getItem('_buggerov_feedback');
+      if (stored) {
+        this.capturedFeedback = JSON.parse(stored);
+      }
+    } catch (e) {
+      console.warn('[Buggerov] Failed to load stored feedback', e);
+    }
     this.createRoot();
     this.createFAB();
-  }
-
-  private injectStyles() {
-    if (document.getElementById('buggerov-styles')) return;
-    const styleTag = document.createElement('style');
-    styleTag.id = 'buggerov-styles';
-    styleTag.classList.add('buggerov-exclude');
-    styleTag.textContent = styles;
-    document.head.appendChild(styleTag);
   }
 
   private createRoot() {
@@ -89,20 +88,71 @@ export class BuggerovWidget {
   private createFAB() {
     if (!this.root) return;
 
-    this.fab = document.createElement('button');
-    this.fab.className = `buggerov-fab buggerov-position-${this.config.buttonPosition}`;
+    this.fab = document.createElement('div');
+    this.fab.className = `buggerov-fab-container buggerov-position-${this.config.buttonPosition} buggerov-exclude`;
     this.fab.innerHTML = `
-      <svg viewBox="0 0 24 24">
-        <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z" fill="none" stroke="currentColor"/>
-        <path d="M12 6v6l4 2" fill="none" stroke="currentColor"/>
-        <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor"/>
-        <path d="M12 9v6M9 12h6" stroke="currentColor" stroke-linecap="round"/>
-      </svg>
-      <span>${this.config.buttonText}</span>
+      <button class="buggerov-fab" id="buggerov-fab-report" title="Report Bug">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m8 2 1.88 1.88"/>
+          <path d="M14.12 3.88 16 2"/>
+          <path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/>
+          <path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/>
+          <path d="M12 7.13V20"/>
+          <path d="M5 12h2"/>
+          <path d="M17 12h2"/>
+          <path d="M4 8.5h3"/>
+          <path d="M17 8.5h3"/>
+          <path d="M5 15.5h2"/>
+          <path d="M17 15.5h2"/>
+        </svg>
+        <span>${this.config.buttonText}</span>
+      </button>
+      <button class="buggerov-fab-sub" id="buggerov-fab-list" title="Session Reports Dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"/>
+          <line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/>
+          <line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        <span class="buggerov-fab-badge" id="buggerov-badge-count" style="display: none;">0</span>
+      </button>
     `;
 
-    this.fab.addEventListener('click', () => this.startFeedbackFlow());
     this.root.appendChild(this.fab);
+
+    // Bind event listeners
+    const reportBtn = this.fab.querySelector('#buggerov-fab-report');
+    const listBtn = this.fab.querySelector('#buggerov-fab-list');
+
+    reportBtn?.addEventListener('click', () => this.startFeedbackFlow());
+    listBtn?.addEventListener('click', () => this.openDashboardModal());
+
+    this.updateBadge();
+  }
+
+  private updateBadge() {
+    if (!this.fab) return;
+    const badge = this.fab.querySelector('#buggerov-badge-count') as HTMLSpanElement;
+    if (badge) {
+      const count = this.capturedFeedback.length;
+      badge.textContent = count.toString();
+      if (count > 0) {
+        badge.style.display = 'flex';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+  }
+
+  private saveFeedback() {
+    try {
+      sessionStorage.setItem('_buggerov_feedback', JSON.stringify(this.capturedFeedback));
+    } catch (e) {
+      console.warn('[Buggerov] Failed to store feedback', e);
+    }
+    this.updateBadge();
   }
 
   private startFeedbackFlow() {
@@ -344,10 +394,11 @@ export class BuggerovWidget {
               <span class="buggerov-metadata-badge">${window.innerWidth} × ${window.innerHeight}</span>
             </div>
           </div>
+        </div>
         <div class="buggerov-footer">
           <button class="buggerov-btn buggerov-btn-secondary" id="buggerov-modal-cancel">Cancel</button>
           <button class="buggerov-btn buggerov-btn-primary" id="buggerov-modal-submit">
-            ${this.config.webhookUrl ? 'Send Feedback' : 'Generate Report'}
+            Submit Report
           </button>
         </div>
       </div>
@@ -421,6 +472,10 @@ export class BuggerovWidget {
       metadata,
     };
 
+    // Save locally
+    this.capturedFeedback.push(payload);
+    this.saveFeedback();
+
     try {
       if (this.config.webhookUrl) {
         const response = await fetch(this.config.webhookUrl, {
@@ -435,25 +490,22 @@ export class BuggerovWidget {
         if (!response.ok) {
           throw new Error(`Webhook responded with status ${response.status}`);
         }
-        this.showToast('Feedback submitted successfully!', 'success');
+        this.showToast('Report captured & webhook submitted!', 'success');
       } else {
-        this.showToast('Bug report generated!', 'success');
+        this.showToast('Report captured locally!', 'success');
       }
 
-      this.showSuccessScreen(screenshot, note, metadata);
+      this.closeFeedbackModal();
 
       if (this.config.onSuccess) {
         this.config.onSuccess();
       }
     } catch (error) {
       console.error('[Buggerov] Failed to submit feedback:', error);
-      this.showToast('Failed to send bug report.', 'error');
+      // We still saved it locally, so inform the user but close the modal
+      this.showToast('Saved locally, but webhook failed.', 'error');
       
-      const submitBtn = document.getElementById('buggerov-modal-submit') as HTMLButtonElement;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = this.config.webhookUrl ? 'Send Feedback' : 'Generate Report';
-      }
+      this.closeFeedbackModal();
 
       if (this.config.onError) {
         this.config.onError(error as Error);
@@ -461,80 +513,273 @@ export class BuggerovWidget {
     }
   }
 
-  private showSuccessScreen(screenshot: string, note: string, metadata: BuggerovMetadata) {
-    if (!this.modal) return;
-    const card = this.modal.querySelector('.buggerov-card');
-    if (!card) return;
+  private openDashboardModal() {
+    if (!this.root) return;
 
-    const markdown = generateMarkdownReport(note, screenshot, metadata);
+    if (this.fab) this.fab.style.display = 'none';
 
-    card.innerHTML = `
-      <div class="buggerov-header">
-        <h3>Report Ready!</h3>
-        <button class="buggerov-close-btn" id="buggerov-success-close" title="Close">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-      <div class="buggerov-body" style="text-align: center; padding: 24px 20px;">
-        <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(48, 209, 88, 0.15); color: var(--success-color); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-            <polyline points="20 6 9 17 4 12" />
-          </svg>
-        </div>
-        <h4 style="margin: 0 0 8px; font-size: 16px; font-weight: 700;">
-          ${this.config.webhookUrl ? 'Feedback submitted successfully!' : 'Bug report generated successfully!'}
-        </h4>
-        <p style="margin: 0 0 24px; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">
-          ${this.config.webhookUrl ? 'Sent to destination endpoint. You can also export a copy below.' : 'Export or copy the details to paste into GitHub, Slack or email.'}
-        </p>
-        
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <button class="buggerov-btn buggerov-btn-primary" id="buggerov-btn-download-md" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
+    this.modal = document.createElement('div');
+    this.modal.className = 'buggerov-modal-overlay buggerov-exclude';
+    this.modal.innerHTML = `
+      <div class="buggerov-card buggerov-dashboard-card">
+        <div class="buggerov-header">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <h3>Session Reports</h3>
+            <span class="buggerov-count-badge" id="buggerov-dash-count">0</span>
+          </div>
+          <button class="buggerov-close-btn" id="buggerov-dash-close" title="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-            Export as Markdown (.md)
-          </button>
-          <button class="buggerov-btn buggerov-btn-secondary" id="buggerov-btn-copy-md" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-            </svg>
-            <span id="buggerov-copy-text">Copy Markdown to Clipboard</span>
           </button>
         </div>
-      </div>
-      <div class="buggerov-footer">
-        <button class="buggerov-btn buggerov-btn-secondary" id="buggerov-success-done" style="width: 100%;">Close</button>
+        <div class="buggerov-body buggerov-dashboard-body" id="buggerov-dash-body">
+          <!-- Reports list or empty state goes here -->
+        </div>
+        <div class="buggerov-footer" style="justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 0;">
+          <div>
+            <button class="buggerov-btn buggerov-btn-secondary danger" id="buggerov-dash-clear-all" style="padding: 8px 14px; font-size: 13px;">Clear All</button>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="buggerov-btn buggerov-btn-secondary" id="buggerov-dash-copy-all" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              Copy All
+            </button>
+            <button class="buggerov-btn buggerov-btn-primary" id="buggerov-dash-export-all" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 13px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export All (.md)
+            </button>
+          </div>
+        </div>
       </div>
     `;
 
-    document.getElementById('buggerov-success-close')?.addEventListener('click', () => this.closeFeedbackModal());
-    document.getElementById('buggerov-success-done')?.addEventListener('click', () => this.closeFeedbackModal());
+    this.root.appendChild(this.modal);
 
-    document.getElementById('buggerov-btn-download-md')?.addEventListener('click', () => {
-      const dateStr = new Date(metadata.timestamp).toISOString().replace(/[:.]/g, '-');
-      this.downloadMarkdownFile(`bug-report-${dateStr}.md`, markdown);
+    // Bind basic layout elements
+    document.getElementById('buggerov-dash-close')?.addEventListener('click', () => this.closeFeedbackModal());
+    document.getElementById('buggerov-dash-clear-all')?.addEventListener('click', () => this.clearAllReports());
+    document.getElementById('buggerov-dash-copy-all')?.addEventListener('click', () => this.copyAllReports());
+    document.getElementById('buggerov-dash-export-all')?.addEventListener('click', () => this.exportAllReports());
+
+    this.renderDashboardList();
+
+    // Enter animation
+    setTimeout(() => {
+      if (this.modal) this.modal.classList.add('active');
+    }, 50);
+  }
+
+  private renderDashboardList() {
+    const body = document.getElementById('buggerov-dash-body');
+    const countBadge = document.getElementById('buggerov-dash-count');
+    const clearBtn = document.getElementById('buggerov-dash-clear-all') as HTMLButtonElement;
+    const copyBtn = document.getElementById('buggerov-dash-copy-all') as HTMLButtonElement;
+    const exportBtn = document.getElementById('buggerov-dash-export-all') as HTMLButtonElement;
+
+    if (!body) return;
+
+    const count = this.capturedFeedback.length;
+    if (countBadge) countBadge.textContent = count.toString();
+
+    // Enable/disable buttons based on empty state
+    if (clearBtn) clearBtn.disabled = count === 0;
+    if (copyBtn) copyBtn.disabled = count === 0;
+    if (exportBtn) exportBtn.disabled = count === 0;
+
+    if (count === 0) {
+      body.innerHTML = `
+        <div class="buggerov-empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <path d="M21 12H3" />
+            <path d="M12 3v18" />
+          </svg>
+          <h4 style="margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--text-color);">No reports captured yet</h4>
+          <p style="margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.4;">
+            Use the "Report Bug" button to capture and add bug reports to this session list.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    let listHtml = '<div class="buggerov-reports-list">';
+    this.capturedFeedback.forEach((item, index) => {
+      const timeStr = new Date(item.metadata.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const dateStr = new Date(item.metadata.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' });
+      
+      listHtml += `
+        <div class="buggerov-report-item" data-index="${index}">
+          <div class="buggerov-report-thumb-container" data-index="${index}">
+            <img class="buggerov-report-thumb" src="${item.screenshot}" alt="Bug thumbnail" />
+            <div class="buggerov-thumb-overlay">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                <line x1="11" y1="8" x2="11" y2="14"></line>
+                <line x1="8" y1="11" x2="14" y2="11"></line>
+              </svg>
+            </div>
+          </div>
+          <div class="buggerov-report-details">
+            <div>
+              <div class="buggerov-report-header-line">
+                <span class="buggerov-report-time">${dateStr}, ${timeStr}</span>
+                <span class="buggerov-report-meta-text" title="${item.metadata.os} - ${item.metadata.browser} (${item.metadata.viewportWidth}x${item.metadata.viewportHeight})">
+                  ${item.metadata.os} • ${item.metadata.browser} • ${item.metadata.viewportWidth}×${item.metadata.viewportHeight}
+                </span>
+              </div>
+              <p class="buggerov-report-note">${this.escapeHtml(item.note)}</p>
+            </div>
+            <div class="buggerov-report-actions">
+              <button class="buggerov-report-action-btn" data-action="copy" data-index="${index}">Copy MD</button>
+              <button class="buggerov-report-action-btn" data-action="export" data-index="${index}">Export</button>
+              <button class="buggerov-report-action-btn" data-action="toggle-logs" data-index="${index}">Logs (${item.metadata.logs.length})</button>
+              <button class="buggerov-report-action-btn danger" data-action="delete" data-index="${index}">Delete</button>
+            </div>
+            <div class="buggerov-report-logs" id="buggerov-logs-${index}" style="display: none; margin-top: 10px; background: rgba(0, 0, 0, 0.2); border-radius: 6px; padding: 8px; max-height: 120px; overflow-y: auto;">
+              <pre style="margin: 0; font-family: monospace; font-size: 11px; white-space: pre-wrap; color: var(--text-secondary);">${this.formatLogs(item.metadata.logs)}</pre>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    listHtml += '</div>';
+    body.innerHTML = listHtml;
+
+    // Attach click events on items
+    body.querySelectorAll('.buggerov-report-thumb-container').forEach(thumb => {
+      thumb.addEventListener('click', (e) => {
+        const target = e.currentTarget as HTMLElement;
+        const index = parseInt(target.getAttribute('data-index') || '0', 10);
+        const item = this.capturedFeedback[index];
+        if (item) {
+          this.openLightbox(item.screenshot);
+        }
+      });
     });
 
-    const copyBtn = document.getElementById('buggerov-btn-copy-md');
-    const copyText = document.getElementById('buggerov-copy-text');
-    copyBtn?.addEventListener('click', async () => {
-      const copied = await this.copyToClipboard(markdown);
-      if (copied && copyText) {
-        copyText.textContent = 'Copied!';
-        if (copyBtn) copyBtn.style.borderColor = 'var(--success-color)';
+    body.querySelectorAll('.buggerov-report-action-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        const target = e.currentTarget as HTMLButtonElement;
+        const action = target.getAttribute('data-action');
+        const index = parseInt(target.getAttribute('data-index') || '0', 10);
+        const item = this.capturedFeedback[index];
+        if (!item) return;
+
+        if (action === 'delete') {
+          this.capturedFeedback.splice(index, 1);
+          this.saveFeedback();
+          this.renderDashboardList();
+          this.showToast('Report deleted', 'success');
+        } else if (action === 'copy') {
+          const md = generateMarkdownReport(item.note, item.screenshot, item.metadata);
+          const copied = await this.copyToClipboard(md);
+          if (copied) {
+            target.textContent = 'Copied!';
+            target.style.borderColor = 'var(--success-color)';
+            setTimeout(() => {
+              target.textContent = 'Copy MD';
+              target.style.borderColor = '';
+            }, 2000);
+          }
+        } else if (action === 'export') {
+          const md = generateMarkdownReport(item.note, item.screenshot, item.metadata);
+          const dateStr = new Date(item.metadata.timestamp).toISOString().replace(/[:.]/g, '-');
+          this.downloadMarkdownFile(`bug-report-${dateStr}.md`, md);
+        } else if (action === 'toggle-logs') {
+          const logsEl = document.getElementById(`buggerov-logs-${index}`);
+          if (logsEl) {
+            const isHidden = logsEl.style.display === 'none';
+            logsEl.style.display = isHidden ? 'block' : 'none';
+            target.textContent = isHidden ? 'Hide Logs' : `Logs (${item.metadata.logs.length})`;
+          }
+        }
+      });
+    });
+  }
+
+  private clearAllReports() {
+    if (confirm('Are you sure you want to clear all bug reports in this session?')) {
+      this.capturedFeedback = [];
+      this.saveFeedback();
+      this.renderDashboardList();
+      this.showToast('Cleared all session reports', 'success');
+    }
+  }
+
+  private async copyAllReports() {
+    const md = generateCombinedMarkdownReport(this.capturedFeedback);
+    const copied = await this.copyToClipboard(md);
+    if (copied) {
+      const copyBtn = document.getElementById('buggerov-dash-copy-all') as HTMLButtonElement;
+      if (copyBtn) {
+        const originalText = copyBtn.innerHTML;
+        copyBtn.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success-color)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Copied!
+        `;
+        copyBtn.style.borderColor = 'var(--success-color)';
         setTimeout(() => {
-          if (copyText) copyText.textContent = 'Copy Markdown to Clipboard';
-          if (copyBtn) copyBtn.style.borderColor = '';
+          copyBtn.innerHTML = originalText;
+          copyBtn.style.borderColor = '';
         }, 2000);
       }
+      this.showToast('Copied all reports to clipboard', 'success');
+    }
+  }
+
+  private exportAllReports() {
+    const md = generateCombinedMarkdownReport(this.capturedFeedback);
+    const dateStr = new Date().toISOString().replace(/[:.]/g, '-');
+    this.downloadMarkdownFile(`buggerov-session-reports-${dateStr}.md`, md);
+    this.showToast('Exported markdown file', 'success');
+  }
+
+  private openLightbox(src: string) {
+    if (!this.root) return;
+
+    const lightbox = document.createElement('div');
+    lightbox.className = 'buggerov-lightbox buggerov-exclude';
+    lightbox.innerHTML = `
+      <button class="buggerov-lightbox-close" title="Close Lightbox">&times;</button>
+      <img class="buggerov-lightbox-img" src="${src}" alt="Screenshot Lightbox" />
+    `;
+
+    this.root.appendChild(lightbox);
+
+    // Event listeners to close
+    lightbox.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.classList.contains('buggerov-lightbox') || target.classList.contains('buggerov-lightbox-close')) {
+        lightbox.remove();
+      }
     });
+
+    // Prevent closing when clicking the image itself
+    lightbox.querySelector('.buggerov-lightbox-img')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    // Keyboard support for Escape to close lightbox
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        lightbox.remove();
+        document.removeEventListener('keydown', handleKeyDown);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
   }
 
   private downloadMarkdownFile(filename: string, content: string) {
@@ -608,10 +853,21 @@ export class BuggerovWidget {
 
     return toast;
   }
+
+  private formatLogs(logs: any[]): string {
+    if (!logs || logs.length === 0) return 'No logs captured.';
+    return logs.map(l => `[${l.timestamp}] [${l.type.toUpperCase()}] ${l.message}`).join('\n');
+  }
+
+  private escapeHtml(str: string): string {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
 }
 
 export function generateMarkdownReport(note: string, screenshot: string, metadata: BuggerovMetadata): string {
-  const logBlock = metadata.logs.length > 0 
+  const logBlock = metadata.logs && metadata.logs.length > 0 
     ? metadata.logs.map(l => `[${l.timestamp}] [${l.type.toUpperCase()}] ${l.message}`).join('\n')
     : 'No logs captured.';
 
@@ -640,3 +896,40 @@ ${logBlock}
 `;
 }
 
+export function generateCombinedMarkdownReport(reports: BuggerovPayload[]): string {
+  if (reports.length === 0) return '# No Bug Reports Captured\n';
+  
+  let md = `# Buggerov Session Bug Reports - Capture Session\n`;
+  md += `Generated on: ${new Date().toLocaleString()}\n`;
+  md += `Total Reports: ${reports.length}\n\n`;
+  md += `---\n\n`;
+
+  reports.forEach((item, index) => {
+    md += `## Report #${index + 1} - ${new Date(item.metadata.timestamp).toLocaleString()}\n\n`;
+    md += `**Description**:\n${item.note}\n\n`;
+    md += `### Environment Metadata\n`;
+    md += `- **URL**: ${item.metadata.url}\n`;
+    md += `- **Page Title**: ${item.metadata.title}\n`;
+    md += `- **OS**: ${item.metadata.os}\n`;
+    md += `- **Browser**: ${item.metadata.browser}\n`;
+    md += `- **Viewport**: ${item.metadata.viewportWidth} × ${item.metadata.viewportHeight}\n`;
+    md += `- **Screen Resolution**: ${item.metadata.screenWidth} × ${item.metadata.screenHeight}\n`;
+    md += `- **User Agent**: \`${item.metadata.userAgent}\`\n`;
+    md += `- **Custom Parameters**: ${JSON.stringify(item.metadata.custom, null, 2)}\n\n`;
+
+    md += `### Developer Console Logs\n`;
+    const logBlock = item.metadata.logs && item.metadata.logs.length > 0 
+      ? item.metadata.logs.map(l => `[${l.timestamp}] [${l.type.toUpperCase()}] ${l.message}`).join('\n')
+      : 'No logs captured.';
+    md += `\`\`\`\n${logBlock}\n\`\`\`\n\n`;
+
+    md += `### Screenshot Preview\n`;
+    md += `![Buggerov Screenshot](${item.screenshot})\n\n`;
+    
+    if (index < reports.length - 1) {
+      md += `---\n\n`;
+    }
+  });
+
+  return md;
+}
