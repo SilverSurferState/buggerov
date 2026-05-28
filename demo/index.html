@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buggerov - Premium Visual Feedback Widget Demo</title>
+  
+  <!-- Modern font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg: #09090b;
+      --card-bg: rgba(20, 20, 25, 0.6);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --font: 'Outfit', sans-serif;
+      --font-mono: 'Space Grotesk', sans-serif;
+    }
+
+    body {
+      background-color: #09090b;
+      color: var(--text);
+      font-family: var(--font);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.1) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.08) 0%, transparent 40%);
+    }
+
+    /* Navbar styling */
+    header {
+      padding: 24px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #818cf8 0%, #ef4444 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-badge {
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(99, 102, 241, 0.4);
+      color: #818cf8;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Content Layout */
+    .container {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+    }
+
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.25);
+      box-shadow: 0 15px 35px rgba(99, 102, 241, 0.05);
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+      font-weight: 700;
+    }
+
+    h1 {
+      font-size: 36px;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    p {
+      color: var(--text-muted);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    /* Interactive Buttons */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--text-muted);
+    }
+
+    .btn-log { border-color: rgba(255,255,255,0.1); color: var(--text-muted); }
+    .btn-log:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    
+    .btn-warn { border-color: rgba(245, 158, 11, 0.2); color: var(--warning); }
+    .btn-warn:hover { background: rgba(245, 158, 11, 0.1); }
+    
+    .btn-error { border-color: rgba(239, 68, 68, 0.2); color: var(--error); }
+    .btn-error:hover { background: rgba(239, 68, 68, 0.1); }
+
+    /* Input Styling */
+    .input-field {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      box-sizing: border-box;
+      margin-top: 8px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* JSON payload viewer container */
+    .payload-container {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 180px);
+      min-height: 500px;
+      position: sticky;
+      top: 100px;
+    }
+
+    .viewer-header {
+      background: rgba(20, 20, 25, 0.8);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 16px 24px;
+      border-radius: 20px 20px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .viewer-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .viewer-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.9); opacity: 0.5; }
+      50% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.5; }
+    }
+
+    .pre-container {
+      flex: 1;
+      background: rgba(10, 10, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 0 0 20px 20px;
+      padding: 24px;
+      overflow: auto;
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #34d399; /* Emerald/Green syntax look */
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 16px;
+      opacity: 0.4;
+      stroke-width: 1.5;
+    }
+
+    /* Micro annotations for demo features */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+
+    /* Lightbox Modal */
+    .lightbox-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000002;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(9, 9, 11, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      justify-content: center;
+      align-items: center;
+      cursor: zoom-out;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .lightbox-modal.active {
+      display: flex;
+      opacity: 1;
+    }
+    .lightbox-close {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      font-size: 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .lightbox-img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      transform: scale(0.95);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .lightbox-modal.active .lightbox-img {
+      transform: scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      🐛 Buggerov
+      <span class="logo-badge">Widget demo</span>
+    </div>
+    <div style="font-size: 14px; color: var(--text-muted);">
+      5-Second Setup Visual Feedback
+    </div>
+  </header>
+
+  <main class="container">
+    
+    <!-- Left Column: Controls and Config -->
+    <div class="card" style="display: flex; flex-direction: column; gap: 24px;">
+      <div>
+        <span class="badge">Visual Feedback Plugin</span>
+        <h2 style="font-size: 28px; margin-bottom: 12px;">Test Sandbox</h2>
+        <p>
+          Configure the widget configuration, generate logs to test the console logs capture feature, and click the report widget to capture feedbacks.
+        </p>
+      </div>
+
+      <!-- Live Config Interceptor -->
+      <div style="border-top: 1px solid var(--border); padding-top: 24px;">
+        <h3>Configuration</h3>
+        
+        <div class="form-group">
+          <label for="demo-webhook-input">Webhook Destination (Mock Intercepted)</label>
+          <input type="text" id="demo-webhook-input" class="input-field" value="/api/mock-feedback" placeholder="Leave empty for local markdown export only" />
+          <p style="font-size: 11px; margin-top: 4px; color: var(--success);">
+            ✓ Requests to this URL are caught and shown in the live viewer. Empty value tests offline Markdown export.
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label for="demo-theme-select">Widget Theme</label>
+          <select id="demo-theme-select" class="input-field">
+            <option value="auto">Auto (Detect System)</option>
+            <option value="dark">Dark Theme</option>
+            <option value="light">Light Theme</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="demo-custom-metadata">Custom Metadata Payload</label>
+          <input type="text" id="demo-custom-metadata" class="input-field" value='{"role": "beta-tester", "projectId": "42"}' />
+        </div>
+
+        <button id="btn-reinit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+          Apply Configuration
+        </button>
+
+        <!-- Sensitive Demo Field -->
+        <div class="form-group buggerov-exclude" style="background: rgba(239, 68, 68, 0.04); padding: 16px; border-radius: 12px; border: 1px dashed rgba(239, 68, 68, 0.2); margin-top: 20px;">
+          <label style="color: var(--error); font-weight: 600;">Sensitive Demo Field (buggerov-exclude)</label>
+          <input type="text" class="input-field" value="This input will not appear in the screenshot!" disabled style="border-color: rgba(239, 68, 68, 0.3); background: rgba(0,0,0,0.4);" />
+        </div>
+      </div>
+
+      <!-- Logger tests -->
+      <div style="border-top: 1px solid var(--border); padding-top: 24px;">
+        <h3>Generate Console Logs</h3>
+        <p style="font-size: 13px;">
+          Press these buttons to append statements into the console history. They will be included in the metadata package.
+        </p>
+        
+        <div class="btn-group">
+          <button id="btn-log-info" class="btn btn-outline btn-log">
+            console.log
+          </button>
+          <button id="btn-log-warn" class="btn btn-outline btn-warn">
+            console.warn
+          </button>
+          <button id="btn-log-error" class="btn btn-outline btn-error">
+            console.error
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: JSON Payload Viewer -->
+    <div class="payload-container" style="display: flex; flex-direction: column; height: calc(100vh - 180px); min-height: 500px; position: sticky; top: 100px;">
+      <div class="viewer-header">
+        <div class="viewer-title">
+          <span class="viewer-pulse"></span>
+          <span>Live Webhook Catcher</span>
+          <span id="bug-count-badge" style="background: var(--primary); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 4px;">0</span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="btn-batch-copy-md" class="btn btn-outline" style="font-size: 11px; padding: 6px 12px; display: none; align-items: center; gap: 4px; border-color: rgba(255,255,255,0.08); background: rgba(255,255,255,0.02);">
+            Copy All (.md)
+          </button>
+          <button id="btn-batch-download-md" class="btn btn-primary" style="font-size: 11px; padding: 6px 12px; display: none; align-items: center; gap: 4px;">
+            Export All (.md)
+          </button>
+          <div id="btn-clear-payload" style="font-size: 12px; color: var(--error); cursor: pointer; font-weight: 600; margin-left: 8px;">
+            Clear
+          </div>
+        </div>
+      </div>
+      <div id="payload-pre" class="pre-container" style="flex: 1; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; color: var(--text); padding: 24px;">
+        <div class="empty-state" id="payload-empty-state">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span style="font-weight: 600; font-size: 15px; margin-bottom: 4px;">No Feedback Submitted Yet</span>
+          <span>Click the widget floating button in the bottom right corner, write feedback, and click Send.</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox-modal" class="lightbox-modal">
+    <button id="lightbox-close" class="lightbox-close">&times;</button>
+    <img id="lightbox-img" class="lightbox-img" alt="Screenshot Lightbox" />
+  </div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

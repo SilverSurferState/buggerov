@@ -1,0 +1,34 @@
+{
+  "name": "buggerov",
+  "version": "1.0.0",
+  "description": "Lightweight, zero-config visual feedback and bug reporter widget.",
+  "type": "module",
+  "main": "./dist/buggerov.umd.cjs",
+  "module": "./dist/buggerov.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/buggerov.js",
+      "require": "./dist/buggerov.umd.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "demo": "vite --mode demo",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "html2canvas": "^1.4.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "vite": "^5.0.12",
+    "vite-plugin-dts": "^3.7.2"
+  }
+}
